@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
   <title>還款紀錄簿</title>
+  <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
       --bg: #0b1120;
@@ -746,6 +747,11 @@
     } else {
       setStatus('請先設定密碼', 'err');
       render();
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
     }
   </script>
 </body>
