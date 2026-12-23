@@ -497,6 +497,17 @@
       return '¥' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
     }
 
+    function fmtDate(d) {
+      if (!d) return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+      const dt = new Date(d);
+      if (isNaN(dt)) return String(d).slice(0, 10);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const day = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
     function setStatus(text, type = '') {
       const pill = el('syncStatus');
       pill.textContent = text;
@@ -510,9 +521,10 @@
     }
 
     function render() {
-      // 依日期與建立時間由舊到新計算每筆後的剩餘本金
       const asc = [...records].sort((a, b) => {
-        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        const da = fmtDate(a.date);
+        const db = fmtDate(b.date);
+        if (da !== db) return da.localeCompare(db);
         return (a.createdAt || 0) - (b.createdAt || 0);
       });
 
@@ -541,12 +553,11 @@
         return;
       }
 
-      // 顯示由新到舊
       const desc = enriched.reverse();
       list.innerHTML = desc.map(r => `
         <div class="record-item">
           <div class="record-top">
-            <span class="record-date">${r.date}</span>
+            <span class="record-date">${fmtDate(r.date)}</span>
             <span class="record-total">${fmt(r.total)}</span>
           </div>
           <div class="record-detail">
@@ -650,7 +661,6 @@
       el('lightbox').classList.add('open');
     };
 
-    // 事件綁定
     el('openAddBtn').onclick = () => {
       if (!apiToken) {
         el('settingsModal').classList.add('open');
@@ -741,7 +751,6 @@
       }
     };
 
-    // 啟動
     if (apiToken) {
       fetchRecords();
     } else {
