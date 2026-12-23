@@ -1,3 +1,1209 @@
+
+Gemini
+新對話
+媒體庫
+已預定
+自訂
+
+更多
+新筆記簿
+債務紀錄App開發
+REDLINE SI-1 功效
+汽車鼓剎升級指南
+美股ALNY投資分析
+排氣螺絲抗咬合劑選購
+連線 GitHub 限制
+BC Forged 香港價格指南
+ALNY 美股分析
+Focus Mk2 RS PSS10 前減震直徑
+超級電容專案交接
+尋找法語歌曲 Dernière Danse
+殘局：黑方兩步殺解法
+Outlook AI 功能與應用場景
+ABLLL 更名為 ABXL 債券
+20年前 公認最美AV女優
+iPhone 遠端控制方法指南
+手腳筋的醫學解釋
+萬寶路黑冰替代品推薦
+萬寶路黑冰替代品推薦
+施明事件：健康與家庭糾紛
+K線圖技術分析解讀
+中東戰爭陣營劃分解析
+交易所交易债券（ETD）详解
+你好！有什么可以帮忙？
+SWKH 收購與 SWKHL 債券新聞
+香港以 "Bay" 結尾的地點
+PTY 股息退稅是真的嗎
+UWB 手機超寬頻技術解析
+澳門初遇 隨時待命
+與 Gemini 對話
+function myFunction() {
+
+// ====== 請修改這裡的兩項設定 ======
+
+const FOLDER_ID = '1T5HR9hdpsvJr4GPxlH3FjYHH_vKRlEmB';
+
+const SECRET_TOKEN = 'a963852741';
+
+// =================================
+
+
+
+function getOrCreateSheet() {
+
+const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+let sheet = ss.getSheetByName('Records');
+
+if (!sheet) {
+
+sheet = ss.insertSheet('Records');
+
+sheet.appendRow(['id', 'date', 'total', 'interest', 'principal', 'note', 'imageUrl', 'createdAt']);
+
+}
+
+return sheet;
+
+}
+
+
+
+function doGet(e) {
+
+if (!e.parameter || e.parameter.token !== SECRET_TOKEN) {
+
+return jsonResponse({ status: 'error', message: '密碼錯誤 (Unauthorized)' });
+
+}
+
+const sheet = getOrCreateSheet();
+
+const data = sheet.getDataRange().getValues();
+
+const records = [];
+
+for (let i = 1; i < data.length; i++) {
+
+if (!data[i][0]) continue;
+
+records.push({
+
+id: String(data[i][0]),
+
+date: data[i][1] instanceof Date ? Utilities.formatDate(data[i][1], Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(data[i][1]),
+
+total: Number(data[i][2]) || 0,
+
+interest: Number(data[i][3]) || 0,
+
+principal: Number(data[i][4]) || 0,
+
+note: String(data[i][5] || ''),
+
+imageUrl: String(data[i][6] || ''),
+
+createdAt: Number(data[i][7]) || i
+
+});
+
+}
+
+return jsonResponse({ status: 'ok', records: records });
+
+}
+
+
+
+function doPost(e) {
+
+try {
+
+const body = JSON.parse(e.postData.contents);
+
+if (body.token !== SECRET_TOKEN) {
+
+return jsonResponse({ status: 'error', message: '密碼錯誤 (Unauthorized)' });
+
+}
+
+const sheet = getOrCreateSheet();
+
+
+
+if (body.action === 'add') {
+
+let imageUrl = '';
+
+if (body.imageBase64) {
+
+const folder = DriveApp.getFolderById(FOLDER_ID);
+
+const raw = body.imageBase64.split(',')[1] || body.imageBase64;
+
+const blob = Utilities.newBlob(Utilities.base64Decode(raw), 'image/jpeg', `receipt_${body.date}_${Date.now()}.jpg`);
+
+const file = folder.createFile(blob);
+
+file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+imageUrl = 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1200';
+
+}
+
+sheet.appendRow([
+
+body.id,
+
+body.date,
+
+body.total,
+
+body.interest,
+
+body.principal,
+
+body.note || '',
+
+imageUrl,
+
+Date.now()
+
+]);
+
+return jsonResponse({ status: 'ok', imageUrl: imageUrl });
+
+}
+
+
+
+if (body.action === 'delete') {
+
+const data = sheet.getDataRange().getValues();
+
+for (let i = data.length - 1; i >= 1; i--) {
+
+if (String(data[i][0]) === String(body.id)) {
+
+sheet.deleteRow(i + 1);
+
+return jsonResponse({ status: 'ok' });
+
+}
+
+}
+
+return jsonResponse({ status: 'error', message: '找不到該筆紀錄' });
+
+}
+
+
+
+return jsonResponse({ status: 'error', message: '未知操作' });
+
+} catch (err) {
+
+return jsonResponse({ status: 'error', message: err.toString() });
+
+}
+
+}
+
+
+
+function jsonResponse(obj) {
+
+return ContentService.createTextOutput(JSON.stringify(obj))
+
+.setMimeType(ContentService.MimeType.JSON);
+
+}
+
+
+} 
+
+找到問題了！你貼的時候沒有把原本預設的 function myFunction() { ... } 刪掉，結果把整段程式碼包在了 myFunction() 裡面，所以系統在最外層找不到 doGet。
+
+只要把你編輯器裡面的內容全部清空，貼上下面這份乾淨的版本（已經幫你把外層多餘的 function myFunction() { 和最後的 } 拿掉，也保留了你的 FOLDER_ID 與 SECRET_TOKEN）：
+
+JavaScript
+// ====== 你的設定 ======
+const FOLDER_ID = '1T5HR9hdpsvJr4GPxlH3FjYHH_vKRlEmB';
+const SECRET_TOKEN = 'a963852741';
+// =====================
+
+function getOrCreateSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName('Records');
+  if (!sheet) {
+    sheet = ss.insertSheet('Records');
+    sheet.appendRow(['id', 'date', 'total', 'interest', 'principal', 'note', 'imageUrl', 'createdAt']);
+  }
+  return sheet;
+}
+
+function doGet(e) {
+  if (!e.parameter || e.parameter.token !== SECRET_TOKEN) {
+    return jsonResponse({ status: 'error', message: '密碼錯誤 (Unauthorized)' });
+  }
+  const sheet = getOrCreateSheet();
+  const data = sheet.getDataRange().getValues();
+  const records = [];
+  for (let i = 1; i < data.length; i++) {
+    if (!data[i][0]) continue;
+    records.push({
+      id: String(data[i][0]),
+      date: data[i][1] instanceof Date ? Utilities.formatDate(data[i][1], Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(data[i][1]),
+      total: Number(data[i][2]) || 0,
+      interest: Number(data[i][3]) || 0,
+      principal: Number(data[i][4]) || 0,
+      note: String(data[i][5] || ''),
+      imageUrl: String(data[i][6] || ''),
+      createdAt: Number(data[i][7]) || i
+    });
+  }
+  return jsonResponse({ status: 'ok', records: records });
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents);
+    if (body.token !== SECRET_TOKEN) {
+      return jsonResponse({ status: 'error', message: '密碼錯誤 (Unauthorized)' });
+    }
+    const sheet = getOrCreateSheet();
+
+    if (body.action === 'add') {
+      let imageUrl = '';
+      if (body.imageBase64) {
+        const folder = DriveApp.getFolderById(FOLDER_ID);
+        const raw = body.imageBase64.split(',')[1] || body.imageBase64;
+        const blob = Utilities.newBlob(Utilities.base64Decode(raw), 'image/jpeg', `receipt_${body.date}_${Date.now()}.jpg`);
+        const file = folder.createFile(blob);
+        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        imageUrl = 'https://drive.google.com/thumbnail?id=' + file.getId() + '&sz=w1200';
+      }
+      sheet.appendRow([
+        body.id,
+        body.date,
+        body.total,
+        body.interest,
+        body.principal,
+        body.note || '',
+        imageUrl,
+        Date.now()
+      ]);
+      return jsonResponse({ status: 'ok', imageUrl: imageUrl });
+    }
+
+    if (body.action === 'delete') {
+      const data = sheet.getDataRange().getValues();
+      for (let i = data.length - 1; i >= 1; i--) {
+        if (String(data[i][0]) === String(body.id)) {
+          sheet.deleteRow(i + 1);
+          return jsonResponse({ status: 'ok' });
+        }
+      }
+      return jsonResponse({ status: 'error', message: '找不到該筆紀錄' });
+    }
+
+    return jsonResponse({ status: 'error', message: '未知操作' });
+  } catch (err) {
+    return jsonResponse({ status: 'error', message: err.toString() });
+  }
+}
+
+function jsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+貼上後做最後這 2 步就完成：
+
+按 Ctrl + S 儲存。
+
+點右上角 「部署」→「管理部署作業」→ 鉛筆圖示（編輯）→ 版本選「新版本」→ 按「部署」。
+
+更新完後，回到手機的 App 點「重新整理」，就能立刻看到綠色的 「已同步 (0 筆)」 了！
+
+成功了!
+
+太好了，整套「GitHub Pages + Google 試算表 + Google Drive」的雲端還款紀錄簿終於完全打通了！
+
+現在你可以在手機 App 上做最後一個小測試，確認從新增到刪除都沒問題：
+
+點右下角 「＋ 新增還款」，隨便記一筆測試資料並上傳一張圖片。
+
+儲存後打開你的 Google 試算表 還款紀錄簿 與 Drive 的 還款截圖憑證 資料夾，確認文字跟截圖都有順利存進去。
+
+確認無誤後，回到 App 把那筆測試紀錄刪掉，餘額就會自動恢復到 ¥122,750。
+
+之後如果你有任何想微調的地方（例如改介面配色、把 MOP 27,100 / HKD 20,000 也改成可記帳扣款、或是加個「編輯」按鈕），隨時跟我說，直接更新 GitHub 上的 index.html 就能立刻套用。
+
+你看這個顯示時間。。 我只要日期就好
+
+這是因為 Google 試算表會自動把日期存成「完整的時間物件（Date）」，回傳到前端就變成 Wed Nov 11 2026 00:00:00 GMT+0800 (台北標準時間) 這麼長一串。   
+1000209508.jpg
+
+最快的改法：直接改 GitHub 上的 index.html（這樣你不用再去重新部署 Google Apps Script）。
+
+打開 GitHub 裡的 index.html，點右上角鉛筆圖示編輯，做以下兩小步：
+
+1. 在 <script> 裡面加上一個日期格式化小工具
+找到 function fmt(n) { ... } 的下面，加上這段：
+
+JavaScript
+    function fmtDate(d) {
+      if (!d) return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+      const dt = new Date(d);
+      if (isNaN(dt)) return String(d).slice(0, 10);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const day = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+2. 把顯示日期的那一行包起來
+往下找到這一行：
+
+JavaScript
+            <span class="record-date">${r.date}</span>
+把它改成：
+
+JavaScript
+            <span class="record-date">${fmtDate(r.date)}</span>
+按下 Commit changes 儲存後，等約 1 分鐘讓 GitHub Pages 更新，在手機 App 上點一下 「重新整理」，就會乾淨俐落地只顯示 2026-11-11 了！
+
+我不喜歡這樣自己改, 下次有什麼改動, 你直接給我一個完整的INDEX
+
+沒問題，以後只要有改動，我都直接給你完整版 index.html，你全選覆蓋貼上就好，不用自己找行數修改。
+
+這份已經幫你修正好日期顯示（只顯示 YYYY-MM-DD，不會再出現一長串時間與時區），同時保留了 manifest.json 連結與 sw.js 註冊（維持可安裝的全螢幕 PWA 模式）：
+
+HTML
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>還款紀錄簿</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1f2937;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 96px;
+    }
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    header h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      font-weight: 700;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .icon-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .summary-card {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+    .summary-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .balance-main {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+      margin-bottom: 14px;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      padding-top: 12px;
+    }
+    .stat-box {
+      text-align: center;
+    }
+    .stat-box .lbl {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .stat-box .val {
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+    .val.green { color: var(--green); }
+    .val.amber { color: var(--amber); }
+
+    .readonly-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .readonly-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .readonly-card .lbl {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .readonly-card .val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 18px 0 10px;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+    .status-pill {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--muted);
+    }
+    .status-pill.ok { color: var(--green); }
+    .status-pill.err { color: var(--red); }
+
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .record-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .record-date {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .record-total {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--green);
+    }
+    .record-detail {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      margin-bottom: 8px;
+    }
+    .record-detail span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+    }
+    .record-detail strong {
+      font-size: 0.88rem;
+    }
+    .record-note {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+    .record-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .thumb-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--accent);
+      font-size: 0.82rem;
+    }
+    .thumb-wrap img {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .del-btn {
+      background: transparent;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: var(--red);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      font-size: 0.9rem;
+    }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: 24px;
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 22px;
+      font-size: 1rem;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+      cursor: pointer;
+      z-index: 40;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.4rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .form-group {
+      margin-bottom: 12px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .form-group input, .form-group textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 1rem;
+    }
+    .calc-preview {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+    .calc-preview strong {
+      color: var(--accent);
+      font-size: 1.05rem;
+    }
+    .preview-img-box {
+      margin-top: 8px;
+      display: none;
+    }
+    .preview-img-box img {
+      max-width: 100%;
+      max-height: 160px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .submit-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .submit-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 80;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 100%;
+      max-height: 90vh;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>還款紀錄簿</h1>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn">重新整理</button>
+        <button class="icon-btn" id="settingsBtn">⚙️ 設定</button>
+      </div>
+    </header>
+
+    <div class="summary-card">
+      <div class="summary-label">人民幣 (CNY) 剩餘本金</div>
+      <div class="balance-main" id="rmbRemaining">¥122,750</div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="lbl">累計實收</div>
+          <div class="val green" id="sumTotal">¥0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">累計利息</div>
+          <div class="val amber" id="sumInterest">¥0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">累計扣本金</div>
+          <div class="val" id="sumPrincipal">¥0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="readonly-row">
+      <div class="readonly-card">
+        <div class="lbl">澳門幣 (MOP) 僅供參考</div>
+        <div class="val">MOP 27,100</div>
+      </div>
+      <div class="readonly-card">
+        <div class="lbl">港幣 (HKD) 僅供參考</div>
+        <div class="val">HKD 20,000</div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>還款明細紀錄</span>
+      <span class="status-pill" id="syncStatus">尚未連線</span>
+    </div>
+
+    <div class="record-list" id="recordList">
+      <div class="empty-state">讀取中，或請先點右上角「⚙️ 設定」輸入密碼。</div>
+    </div>
+  </div>
+
+  <button class="fab" id="openAddBtn">＋ 新增還款</button>
+
+  <!-- 新增還款 Modal -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>新增還款紀錄</h2>
+        <button class="close-btn" id="closeAddBtn">&times;</button>
+      </div>
+      <form id="addForm">
+        <div class="form-group">
+          <label>還款日期</label>
+          <input type="date" id="inpDate" required />
+        </div>
+        <div class="form-group">
+          <label>總還款金額 (RMB)</label>
+          <input type="number" id="inpTotal" step="any" min="0" placeholder="例如 3600 或 600" required />
+        </div>
+        <div class="form-group">
+          <label>其中利息 (RMB)</label>
+          <input type="number" id="inpInterest" step="any" min="0" value="600" required />
+        </div>
+        <div class="calc-preview">
+          <span>將扣除人民幣本金</span>
+          <strong id="previewPrincipal">¥0</strong>
+        </div>
+        <div class="form-group">
+          <label>備註（選填）</label>
+          <input type="text" id="inpNote" placeholder="例如：支付寶、澳門中銀轉帳" />
+        </div>
+        <div class="form-group">
+          <label>上傳轉帳截圖 / 收據（選填，自動壓縮上傳 Google Drive）</label>
+          <input type="file" id="inpImage" accept="image/*" />
+          <div class="preview-img-box" id="previewImgBox">
+            <img id="previewImg" alt="預覽圖片" />
+          </div>
+        </div>
+        <button type="submit" class="submit-btn" id="submitBtn">儲存並同步到雲端</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 設定 Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>雲端連線設定</h2>
+        <button class="close-btn" id="closeSettingsBtn">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Google Apps Script 網址 (/exec)</label>
+        <input type="url" id="cfgUrl" />
+      </div>
+      <div class="form-group">
+        <label>專屬密碼 (SECRET_TOKEN)</label>
+        <input type="password" id="cfgToken" placeholder="請輸入你在 Apps Script 設定的密碼" />
+      </div>
+      <button class="submit-btn" id="saveSettingsBtn">儲存並同步資料</button>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" alt="憑證大圖" />
+  </div>
+
+  <script>
+    const INITIAL_RMB = 122750;
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxhp-af9FLHlzgn0oCYiZABrLzVp4uAo-OfRT_Uyob4F2YTxO775YNvs7EmGNqqtXjq/exec';
+
+    let apiUrl = localStorage.getItem('debt_api_url') || DEFAULT_API_URL;
+    let apiToken = localStorage.getItem('debt_api_token') || '';
+    let records = [];
+    let pendingBase64 = '';
+
+    const el = id => document.getElementById(id);
+
+    function fmt(n) {
+      return '¥' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function fmtDate(d) {
+      if (!d) return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+      const dt = new Date(d);
+      if (isNaN(dt)) return String(d).slice(0, 10);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const day = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function setStatus(text, type = '') {
+      const pill = el('syncStatus');
+      pill.textContent = text;
+      pill.className = 'status-pill ' + type;
+    }
+
+    function updateCalcPreview() {
+      const total = parseFloat(el('inpTotal').value) || 0;
+      const interest = parseFloat(el('inpInterest').value) || 0;
+      el('previewPrincipal').textContent = fmt(total - interest);
+    }
+
+    function render() {
+      const asc = [...records].sort((a, b) => {
+        const da = fmtDate(a.date);
+        const db = fmtDate(b.date);
+        if (da !== db) return da.localeCompare(db);
+        return (a.createdAt || 0) - (b.createdAt || 0);
+      });
+
+      let running = INITIAL_RMB;
+      let sumTotal = 0;
+      let sumInterest = 0;
+      let sumPrincipal = 0;
+
+      const enriched = asc.map(r => {
+        const principal = Number(r.principal);
+        running -= principal;
+        sumTotal += Number(r.total);
+        sumInterest += Number(r.interest);
+        sumPrincipal += principal;
+        return { ...r, balanceAfter: running };
+      });
+
+      el('rmbRemaining').textContent = fmt(running);
+      el('sumTotal').textContent = fmt(sumTotal);
+      el('sumInterest').textContent = fmt(sumInterest);
+      el('sumPrincipal').textContent = fmt(sumPrincipal);
+
+      const list = el('recordList');
+      if (enriched.length === 0) {
+        list.innerHTML = `<div class="empty-state">${apiToken ? '目前還沒有還款紀錄，點右下角「＋ 新增還款」開始記帳。' : '請先點右上角「⚙️ 設定」輸入你的密碼 (SECRET_TOKEN)。'}</div>`;
+        return;
+      }
+
+      const desc = enriched.reverse();
+      list.innerHTML = desc.map(r => `
+        <div class="record-item">
+          <div class="record-top">
+            <span class="record-date">${fmtDate(r.date)}</span>
+            <span class="record-total">${fmt(r.total)}</span>
+          </div>
+          <div class="record-detail">
+            <div><span>利息</span><strong>${fmt(r.interest)}</strong></div>
+            <div><span>扣除本金</span><strong>${fmt(r.principal)}</strong></div>
+            <div><span>剩餘本金</span><strong>${fmt(r.balanceAfter)}</strong></div>
+          </div>
+          ${r.note ? `<div class="record-note">${escapeHtml(r.note)}</div>` : ''}
+          <div class="record-footer">
+            ${r.imageUrl ? `<div class="thumb-wrap" onclick="openLightbox('${r.imageUrl}')"><img src="${r.imageUrl}" alt="憑證" /><span>點擊查看憑證</span></div>` : '<span></span>'}
+            <button class="del-btn" onclick="deleteRecord('${r.id}')">刪除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    async function fetchRecords() {
+      if (!apiUrl || !apiToken) {
+        setStatus('請先設定密碼', 'err');
+        render();
+        return;
+      }
+      setStatus('同步中...');
+      try {
+        const res = await fetch(`${apiUrl}?token=${encodeURIComponent(apiToken)}`);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          records = data.records || [];
+          setStatus(`已同步 (${records.length} 筆)`, 'ok');
+          render();
+        } else {
+          setStatus(data.message || '同步失敗', 'err');
+          alert('雲端讀取失敗：' + (data.message || '未知錯誤'));
+        }
+      } catch (err) {
+        setStatus('連線失敗', 'err');
+        console.error(err);
+      }
+    }
+
+    async function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1000;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.deleteRecord = async function(id) {
+      if (!confirm('確定要刪除這筆還款紀錄嗎？\n刪除後雲端試算表也會一併移除，並自動加回本金。')) return;
+      setStatus('刪除中...');
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', token: apiToken, id })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          await fetchRecords();
+        } else {
+          setStatus('刪除失敗', 'err');
+          alert('刪除失敗：' + data.message);
+        }
+      } catch (err) {
+        setStatus('連線失敗', 'err');
+        alert('刪除時發生連線錯誤');
+      }
+    };
+
+    window.openLightbox = function(url) {
+      el('lightboxImg').src = url;
+      el('lightbox').classList.add('open');
+    };
+
+    el('openAddBtn').onclick = () => {
+      if (!apiToken) {
+        el('settingsModal').classList.add('open');
+        return;
+      }
+      el('inpDate').value = new Date().toISOString().split('T')[0];
+      el('inpTotal').value = '';
+      el('inpInterest').value = '600';
+      el('inpNote').value = '';
+      el('inpImage').value = '';
+      pendingBase64 = '';
+      el('previewImgBox').style.display = 'none';
+      updateCalcPreview();
+      el('addModal').classList.add('open');
+    };
+    el('closeAddBtn').onclick = () => el('addModal').classList.remove('open');
+    el('settingsBtn').onclick = () => {
+      el('cfgUrl').value = apiUrl;
+      el('cfgToken').value = apiToken;
+      el('settingsModal').classList.add('open');
+    };
+    el('closeSettingsBtn').onclick = () => el('settingsModal').classList.remove('open');
+    el('refreshBtn').onclick = fetchRecords;
+    el('lightbox').onclick = () => el('lightbox').classList.remove('open');
+
+    el('inpTotal').oninput = updateCalcPreview;
+    el('inpInterest').oninput = updateCalcPreview;
+
+    el('inpImage').onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) {
+        pendingBase64 = '';
+        el('previewImgBox').style.display = 'none';
+        return;
+      }
+      pendingBase64 = await compressImage(file);
+      el('previewImg').src = pendingBase64;
+      el('previewImgBox').style.display = 'block';
+    };
+
+    el('saveSettingsBtn').onclick = () => {
+      apiUrl = el('cfgUrl').value.trim();
+      apiToken = el('cfgToken').value.trim();
+      localStorage.setItem('debt_api_url', apiUrl);
+      localStorage.setItem('debt_api_token', apiToken);
+      el('settingsModal').classList.remove('open');
+      fetchRecords();
+    };
+
+    el('addForm').onsubmit = async e => {
+      e.preventDefault();
+      const total = parseFloat(el('inpTotal').value) || 0;
+      const interest = parseFloat(el('inpInterest').value) || 0;
+      const principal = total - interest;
+      const payload = {
+        action: 'add',
+        token: apiToken,
+        id: 'rec_' + Date.now(),
+        date: el('inpDate').value,
+        total,
+        interest,
+        principal,
+        note: el('inpNote').value.trim(),
+        imageBase64: pendingBase64
+      };
+
+      const btn = el('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '上傳並儲存中...';
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          el('addModal').classList.remove('open');
+          await fetchRecords();
+        } else {
+          alert('儲存失敗：' + data.message);
+        }
+      } catch (err) {
+        alert('連線錯誤，請確認網路與 Apps Script 設定');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存並同步到雲端';
+      }
+    };
+
+    if (apiToken) {
+      fetchRecords();
+    } else {
+      setStatus('請先設定密碼', 'err');
+      render();
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
+</html>
+直接全選覆蓋貼回 GitHub 的 index.html，按 Commit changes，等約 1 分鐘後手機下拉或點「重新整理」就會只顯示乾淨的日期了。
+
+你看還款明細那裡，太佔空間了，我要你做得緊湊一點，越緊湊越好。 你做幾個板本 先給我預覽看看
+
+現在每筆紀錄因為拆成三層（日期金額、三欄明細、縮圖加刪除），一個手機螢幕只能看到 2 筆多一點。我用你截圖裡的實際資料（2026-12-14、2026-11-11、2026-10-15），設計了 3 個緊湊度由低到高的版本，先用文字版排版讓你預覽感覺：
+
+版本 A：雙行緊湊卡片（比現在省一半空間，一目了然）
+把原本的 3 層壓成 2 行，右側保留小圖示按鈕取代佔空間的大縮圖和「點擊查看憑證」文字。一個螢幕大約可以顯示 5～6 筆。
+
+2026-12-14            ¥600 [📷] [🗑️]
+息 ¥600 ｜ 扣 ¥0 ｜ 餘 ¥119,750
+────────────────────────────────────
+2026-11-11           ¥3,600 [📷] [🗑️]
+息 ¥600 ｜ 扣 ¥3,000 ｜ 餘 ¥119,750
+
+優點：字體大小適中，手指好點 [📷] 看圖與 [🗑️] 刪除，若有備註會跟在第二行後面。
+
+版本 B：極簡表格清單（最像銀行存摺／記帳 App，最省空間）
+拿掉所有卡片邊框，改成單行或極緊密表格，上方只顯示一行標題列，每筆高度壓到最低。一個螢幕可以一次看到 10～12 筆。
+
+日期	實收	息 / 扣本	剩餘本金	操
+26-12-14	¥600	600 / 0	¥119,750	📷 🗑
+26-11-11	¥3,600	600 / 3,000	¥119,750	📷 🗑
+26-10-15	...	...	...	📷 🗑
+優點：壓縮率最高，一眼掃完一整年的紀錄；日期縮寫成 26-12-14 省寬度。
+
+小缺點：如果該筆有寫長備註，需要點開才看得到（或自動多折半行顯示）。
+
+版本 C：折疊式極簡列（平時最乾淨，點擊展開看圖與刪除）
+平時只顯示 1 行（日期、實收、剩餘本金），完全不放按鈕跟圖片。需要看憑證、備註或刪除時，點一下那一列才會向下展開細節。一個螢幕可以顯示 9～11 筆。
+
+2026-12-14 +¥600 (餘 ¥119,750) ▾
+────────────────────────────────────
+2026-11-11 +¥3,600 (餘 ¥119,750) ▴
+└ 息 ¥600 ｜ 扣本 ¥3,000 ｜ [看憑證縮圖] ｜ [刪除]
+────────────────────────────────────
+2026-10-15 ... ▾
+
+優點：完全不用擔心誤觸「刪除」按鈕，平時版面超級清爽，需要詳細資訊時點開一樣完整。
+
+這 3 種版本（A 雙行卡片、B 銀行存摺表格、C 點擊展開折疊列）你比較喜歡哪一個？選好告訴我，我直接把改好的完整版 index.html 一次貼給你覆蓋！
+
+A
+
+這是為你改好的 版本 A（雙行緊湊卡片）完整版 index.html。
+
+主要改動：
+
+每筆明細從原本的 3 層壓縮成 2 行：第一行是「日期 + 實收金額 + 📷 看憑證按鈕 + 🗑️ 刪除按鈕」，第二行是「息 ｜ 扣 ｜ 餘（若有備註會自動接在後面）」。
+
+拿掉原本佔空間的大縮圖和卡片多餘留白，一個手機畫面大約能多顯示一倍的紀錄。
+
+完整保留了你原本的 Apps Script 網址、日期格式化（只顯示 YYYY-MM-DD）、manifest.json 連結與 sw.js 註冊。
+
+直接全選覆蓋貼回 GitHub 的 index.html，按 Commit changes 即可：
+
+HTML
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -764,3 +1970,1960 @@
   </script>
 </body>
 </html>
+等 GitHub Actions 更新完成（約 1 分鐘），在手機 App 裡按一下「重新整理」或重開就能看到新版。之後如果還想把上面的總覽區塊也壓緊一點，或者調整顏色／功能，隨時跟我說！
+
+沒有對齊，不夠美觀。 而且為什麼我看google sheet 沒有顯示？
+
+先回答你兩個問題：
+
+1. 為什麼在 Google Sheet 看不到資料？
+你的 App 畫面已經顯示 「已同步 (3 筆)」，代表資料其實已經成功寫進去了。會看不到，是因為我們的後端程式會自動在你的試算表裡新增一個名為 Records 的分頁，而不是寫在原本預設的「工作表1 (Sheet1)」裡面。   
+1000209512.jpg
+
+你打開 Google 試算表後，看畫面最左下角，點選 Records 分頁，就能看到這 3 筆紀錄了。
+
+2. 為什麼沒有對齊？
+因為前一版用的是 flex 彈性排版，而且 ¥600 跟 ¥3,600 字數寬度不同、底下的 扣 ¥0 跟 扣 ¥3,000 長度也不同，加上手機系統內建的 Emoji 圖示（📷、🗑️）本身大小不一、顏色花俏，視覺上就會歪歪斜斜。   
+1000209512.jpg
+
+我幫你直接重新排版成 嚴格對齊的 CSS Grid 網格版（完整 index.html）：
+
+第二行強制 3 欄等寬對齊：息、扣、餘 每一列的垂直線完全對齊，不再因為 ¥0 和 ¥3,000 長短不同而左右晃動。
+
+改用極簡線條 SVG 圖示取代花俏的手機 Emoji，按鈕大小、邊框與垂直高度 100% 統一。
+
+金額固定靠右對齊，加上等寬數字（tabular-nums），看起來會像真正的銀行存摺／專業記帳 App 一樣俐落。
+
+直接全選覆蓋貼回 GitHub 的 index.html，按 Commit changes 即可：
+
+HTML
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>還款紀錄簿</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1f2937;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+    }
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 14px 16px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    header h1 {
+      font-size: 1.2rem;
+      margin: 0;
+      font-weight: 700;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .icon-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .summary-card {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .summary-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .balance-main {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      padding-top: 10px;
+    }
+    .stat-box { text-align: center; }
+    .stat-box .lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .stat-box .val {
+      font-size: 0.94rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .val.green { color: var(--green); }
+    .val.amber { color: var(--amber); }
+
+    .readonly-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .readonly-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+    .readonly-card .lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .readonly-card .val {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 14px 0 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .status-pill {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--muted);
+    }
+    .status-pill.ok { color: var(--green); }
+    .status-pill.err { color: var(--red); }
+
+    /* 嚴格對齊緊湊卡片 */
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .record-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 12px;
+    }
+    .record-row-1 {
+      display: grid;
+      grid-template-columns: 1fr auto 28px 28px;
+      align-items: center;
+      column-gap: 8px;
+      margin-bottom: 6px;
+    }
+    .record-date {
+      font-size: 0.88rem;
+      color: #f1f5f9;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.2px;
+    }
+    .record-total {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--green);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      padding-right: 4px;
+    }
+    .mini-btn {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 7px;
+      padding: 0;
+      cursor: pointer;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .mini-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .mini-btn.img-btn {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .mini-btn.del-btn {
+      color: var(--red);
+      border-color: rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.06);
+    }
+    .mini-btn.placeholder {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .record-row-2 {
+      display: grid;
+      grid-template-columns: 0.9fr 1fr 1.15fr;
+      align-items: center;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      padding-top: 6px;
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .r2-cell {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .r2-cell.center {
+      justify-content: center;
+      border-left: 1px solid rgba(148, 163, 184, 0.15);
+      border-right: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .r2-cell.right {
+      justify-content: flex-end;
+    }
+    .r2-cell strong {
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .r2-cell.bal strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .record-note {
+      margin-top: 5px;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 14px;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      font-size: 0.88rem;
+    }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: 22px;
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 20px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+      cursor: pointer;
+      z-index: 40;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-header h2 { margin: 0; font-size: 1.1rem; }
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.4rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .form-group input, .form-group textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 1rem;
+    }
+    .calc-preview {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+    .calc-preview strong {
+      color: var(--accent);
+      font-size: 1.05rem;
+    }
+    .preview-img-box {
+      margin-top: 8px;
+      display: none;
+    }
+    .preview-img-box img {
+      max-width: 100%;
+      max-height: 160px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .submit-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .submit-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 80;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 100%;
+      max-height: 90vh;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>還款紀錄簿</h1>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn">重新整理</button>
+        <button class="icon-btn" id="settingsBtn">⚙️ 設定</button>
+      </div>
+    </header>
+
+    <div class="summary-card">
+      <div class="summary-label">人民幣 (CNY) 剩餘本金</div>
+      <div class="balance-main" id="rmbRemaining">¥122,750</div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="lbl">累計實收</div>
+          <div class="val green" id="sumTotal">¥0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">累計利息</div>
+          <div class="val amber" id="sumInterest">¥0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">累計扣本金</div>
+          <div class="val" id="sumPrincipal">¥0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="readonly-row">
+      <div class="readonly-card">
+        <div class="lbl">澳門幣 (MOP) 僅供參考</div>
+        <div class="val">MOP 27,100</div>
+      </div>
+      <div class="readonly-card">
+        <div class="lbl">港幣 (HKD) 僅供參考</div>
+        <div class="val">HKD 20,000</div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>還款明細紀錄</span>
+      <span class="status-pill" id="syncStatus">尚未連線</span>
+    </div>
+
+    <div class="record-list" id="recordList">
+      <div class="empty-state">讀取中，或請先點右上角「⚙️ 設定」輸入密碼。</div>
+    </div>
+  </div>
+
+  <button class="fab" id="openAddBtn">＋ 新增還款</button>
+
+  <!-- 新增還款 Modal -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>新增還款紀錄</h2>
+        <button class="close-btn" id="closeAddBtn">&times;</button>
+      </div>
+      <form id="addForm">
+        <div class="form-group">
+          <label>還款日期</label>
+          <input type="date" id="inpDate" required />
+        </div>
+        <div class="form-group">
+          <label>總還款金額 (RMB)</label>
+          <input type="number" id="inpTotal" step="any" min="0" placeholder="例如 3600 或 600" required />
+        </div>
+        <div class="form-group">
+          <label>其中利息 (RMB)</label>
+          <input type="number" id="inpInterest" step="any" min="0" value="600" required />
+        </div>
+        <div class="calc-preview">
+          <span>將扣除人民幣本金</span>
+          <strong id="previewPrincipal">¥0</strong>
+        </div>
+        <div class="form-group">
+          <label>備註（選填）</label>
+          <input type="text" id="inpNote" placeholder="例如：支付寶、澳門中銀轉帳" />
+        </div>
+        <div class="form-group">
+          <label>上傳轉帳截圖 / 收據（選填，自動壓縮上傳 Google Drive）</label>
+          <input type="file" id="inpImage" accept="image/*" />
+          <div class="preview-img-box" id="previewImgBox">
+            <img id="previewImg" alt="預覽圖片" />
+          </div>
+        </div>
+        <button type="submit" class="submit-btn" id="submitBtn">儲存並同步到雲端</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 設定 Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>雲端連線設定</h2>
+        <button class="close-btn" id="closeSettingsBtn">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Google Apps Script 網址 (/exec)</label>
+        <input type="url" id="cfgUrl" />
+      </div>
+      <div class="form-group">
+        <label>專屬密碼 (SECRET_TOKEN)</label>
+        <input type="password" id="cfgToken" placeholder="請輸入你在 Apps Script 設定的密碼" />
+      </div>
+      <button class="submit-btn" id="saveSettingsBtn">儲存並同步資料</button>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" alt="憑證大圖" />
+  </div>
+
+  <script>
+    const INITIAL_RMB = 122750;
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxhp-af9FLHlzgn0oCYiZABrLzVp4uAo-OfRT_Uyob4F2YTxO775YNvs7EmGNqqtXjq/exec';
+
+    const ICON_IMG = `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>`;
+    const ICON_TRASH = `<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>`;
+
+    let apiUrl = localStorage.getItem('debt_api_url') || DEFAULT_API_URL;
+    let apiToken = localStorage.getItem('debt_api_token') || '';
+    let records = [];
+    let pendingBase64 = '';
+
+    const el = id => document.getElementById(id);
+
+    function fmt(n) {
+      return '¥' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function fmtDate(d) {
+      if (!d) return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+      const dt = new Date(d);
+      if (isNaN(dt)) return String(d).slice(0, 10);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const day = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function setStatus(text, type = '') {
+      const pill = el('syncStatus');
+      pill.textContent = text;
+      pill.className = 'status-pill ' + type;
+    }
+
+    function updateCalcPreview() {
+      const total = parseFloat(el('inpTotal').value) || 0;
+      const interest = parseFloat(el('inpInterest').value) || 0;
+      el('previewPrincipal').textContent = fmt(total - interest);
+    }
+
+    function render() {
+      const asc = [...records].sort((a, b) => {
+        const da = fmtDate(a.date);
+        const db = fmtDate(b.date);
+        if (da !== db) return da.localeCompare(db);
+        return (a.createdAt || 0) - (b.createdAt || 0);
+      });
+
+      let running = INITIAL_RMB;
+      let sumTotal = 0;
+      let sumInterest = 0;
+      let sumPrincipal = 0;
+
+      const enriched = asc.map(r => {
+        const principal = Number(r.principal);
+        running -= principal;
+        sumTotal += Number(r.total);
+        sumInterest += Number(r.interest);
+        sumPrincipal += principal;
+        return { ...r, balanceAfter: running };
+      });
+
+      el('rmbRemaining').textContent = fmt(running);
+      el('sumTotal').textContent = fmt(sumTotal);
+      el('sumInterest').textContent = fmt(sumInterest);
+      el('sumPrincipal').textContent = fmt(sumPrincipal);
+
+      const list = el('recordList');
+      if (enriched.length === 0) {
+        list.innerHTML = `<div class="empty-state">${apiToken ? '目前還沒有還款紀錄，點右下角「＋ 新增還款」開始記帳。' : '請先點右上角「⚙️ 設定」輸入你的密碼 (SECRET_TOKEN)。'}</div>`;
+        return;
+      }
+
+      const desc = enriched.reverse();
+      list.innerHTML = desc.map(r => `
+        <div class="record-item">
+          <div class="record-row-1">
+            <span class="record-date">${fmtDate(r.date)}</span>
+            <span class="record-total">${fmt(r.total)}</span>
+            ${r.imageUrl
+              ? `<button class="mini-btn img-btn" title="查看憑證" onclick="openLightbox('${r.imageUrl}')">${ICON_IMG}</button>`
+              : `<button class="mini-btn placeholder" aria-hidden="true"></button>`
+            }
+            <button class="mini-btn del-btn" title="刪除" onclick="deleteRecord('${r.id}')">${ICON_TRASH}</button>
+          </div>
+          <div class="record-row-2">
+            <div class="r2-cell"><span>息</span><strong>${fmt(r.interest)}</strong></div>
+            <div class="r2-cell center"><span>扣</span><strong>${fmt(r.principal)}</strong></div>
+            <div class="r2-cell right bal"><span>餘</span><strong>${fmt(r.balanceAfter)}</strong></div>
+          </div>
+          ${r.note ? `<div class="record-note">備註：${escapeHtml(r.note)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    async function fetchRecords() {
+      if (!apiUrl || !apiToken) {
+        setStatus('請先設定密碼', 'err');
+        render();
+        return;
+      }
+      setStatus('同步中...');
+      try {
+        const res = await fetch(`${apiUrl}?token=${encodeURIComponent(apiToken)}`);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          records = data.records || [];
+          setStatus(`已同步 (${records.length} 筆)`, 'ok');
+          render();
+        } else {
+          setStatus(data.message || '同步失敗', 'err');
+          alert('雲端讀取失敗：' + (data.message || '未知錯誤'));
+        }
+      } catch (err) {
+        setStatus('連線失敗', 'err');
+        console.error(err);
+      }
+    }
+
+    async function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1000;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.deleteRecord = async function(id) {
+      if (!confirm('確定要刪除這筆還款紀錄嗎？\n刪除後雲端試算表也會一併移除，並自動加回本金。')) return;
+      setStatus('刪除中...');
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', token: apiToken, id })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          await fetchRecords();
+        } else {
+          setStatus('刪除失敗', 'err');
+          alert('刪除失敗：' + data.message);
+        }
+      } catch (err) {
+        setStatus('連線失敗', 'err');
+        alert('刪除時發生連線錯誤');
+      }
+    };
+
+    window.openLightbox = function(url) {
+      el('lightboxImg').src = url;
+      el('lightbox').classList.add('open');
+    };
+
+    el('openAddBtn').onclick = () => {
+      if (!apiToken) {
+        el('settingsModal').classList.add('open');
+        return;
+      }
+      el('inpDate').value = new Date().toISOString().split('T')[0];
+      el('inpTotal').value = '';
+      el('inpInterest').value = '600';
+      el('inpNote').value = '';
+      el('inpImage').value = '';
+      pendingBase64 = '';
+      el('previewImgBox').style.display = 'none';
+      updateCalcPreview();
+      el('addModal').classList.add('open');
+    };
+    el('closeAddBtn').onclick = () => el('addModal').classList.remove('open');
+    el('settingsBtn').onclick = () => {
+      el('cfgUrl').value = apiUrl;
+      el('cfgToken').value = apiToken;
+      el('settingsModal').classList.add('open');
+    };
+    el('closeSettingsBtn').onclick = () => el('settingsModal').classList.remove('open');
+    el('refreshBtn').onclick = fetchRecords;
+    el('lightbox').onclick = () => el('lightbox').classList.remove('open');
+
+    el('inpTotal').oninput = updateCalcPreview;
+    el('inpInterest').oninput = updateCalcPreview;
+
+    el('inpImage').onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) {
+        pendingBase64 = '';
+        el('previewImgBox').style.display = 'none';
+        return;
+      }
+      pendingBase64 = await compressImage(file);
+      el('previewImg').src = pendingBase64;
+      el('previewImgBox').style.display = 'block';
+    };
+
+    el('saveSettingsBtn').onclick = () => {
+      apiUrl = el('cfgUrl').value.trim();
+      apiToken = el('cfgToken').value.trim();
+      localStorage.setItem('debt_api_url', apiUrl);
+      localStorage.setItem('debt_api_token', apiToken);
+      el('settingsModal').classList.remove('open');
+      fetchRecords();
+    };
+
+    el('addForm').onsubmit = async e => {
+      e.preventDefault();
+      const total = parseFloat(el('inpTotal').value) || 0;
+      const interest = parseFloat(el('inpInterest').value) || 0;
+      const principal = total - interest;
+      const payload = {
+        action: 'add',
+        token: apiToken,
+        id: 'rec_' + Date.now(),
+        date: el('inpDate').value,
+        total,
+        interest,
+        principal,
+        note: el('inpNote').value.trim(),
+        imageBase64: pendingBase64
+      };
+
+      const btn = el('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '上傳並儲存中...';
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          el('addModal').classList.remove('open');
+          await fetchRecords();
+        } else {
+          alert('儲存失敗：' + data.message);
+        }
+      } catch (err) {
+        alert('連線錯誤，請確認網路與 Apps Script 設定');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存並同步到雲端';
+      }
+    };
+
+    if (apiToken) {
+      fetchRecords();
+    } else {
+      setStatus('請先設定密碼', 'err');
+      render();
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
+</html>
+更新完後手機下拉或按「重新整理」，就能看到整齊劃一、極簡圖示的對齊排版了。
+
+對了，不用整段顯示出來，我只要copy 就好。你可以把他縮小。 這樣我妳難找之前的聊天紀錄
+
+收到！以後給你完整程式碼時，我會改用可摺疊區塊（<details>）或提供下載檔案的方式，這樣平常在聊天紀錄裡只會看到短短一行標題，不會一整頁都是程式碼，需要複製時再點開或直接下載就好。
+
+你可以先看這種摺疊預覽的效果，如果覺得這樣方便，以後我就固定用這個方式（或是直接幫你生成 .html 檔給你下載）：
+
+HTML
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>還款紀錄簿</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1f2937;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+    }
+    .container { max-width: 640px; margin: 0 auto; padding: 14px 14px 16px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    header h1 { font-size: 1.2rem; margin: 0; font-weight: 700; }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn { background: var(--card-2); border: 1px solid var(--border); color: var(--text); padding: 6px 11px; border-radius: 10px; font-size: 0.82rem; cursor: pointer; }
+    .summary-card { background: linear-gradient(145deg, #1e293b, #0f172a); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+    .summary-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 2px; }
+    .balance-main { font-size: 2rem; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1px solid rgba(148, 163, 184, 0.2); padding-top: 10px; }
+    .stat-box { text-align: center; }
+    .stat-box .lbl { font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
+    .stat-box .val { font-size: 0.94rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .val.green { color: var(--green); }
+    .val.amber { color: var(--amber); }
+    .readonly-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .readonly-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; }
+    .readonly-card .lbl { font-size: 0.7rem; color: var(--muted); margin-bottom: 2px; }
+    .readonly-card .val { font-size: 0.96rem; font-weight: 700; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+    .section-title { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; font-size: 0.88rem; color: var(--muted); }
+    .status-pill { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: var(--card-2); color: var(--muted); }
+    .status-pill.ok { color: var(--green); }
+    .status-pill.err { color: var(--red); }
+    .record-list { display: flex; flex-direction: column; gap: 7px; }
+    .record-item { background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 9px 12px; }
+    .record-row-1 { display: grid; grid-template-columns: 1fr auto 28px 28px; align-items: center; column-gap: 8px; margin-bottom: 6px; }
+    .record-date { font-size: 0.88rem; color: #f1f5f9; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.2px; }
+    .record-total { font-size: 1rem; font-weight: 800; color: var(--green); text-align: right; font-variant-numeric: tabular-nums; padding-right: 4px; }
+    .mini-btn { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; padding: 0; cursor: pointer; background: var(--card-2); border: 1px solid var(--border); color: var(--muted); }
+    .mini-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .mini-btn.img-btn { color: var(--accent); border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.08); }
+    .mini-btn.del-btn { color: var(--red); border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.06); }
+    .mini-btn.placeholder { visibility: hidden; pointer-events: none; }
+    .record-row-2 { display: grid; grid-template-columns: 0.9fr 1fr 1.15fr; align-items: center; border-top: 1px solid rgba(148, 163, 184, 0.12); padding-top: 6px; font-size: 0.77rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .r2-cell { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+    .r2-cell.center { justify-content: center; border-left: 1px solid rgba(148, 163, 184, 0.15); border-right: 1px solid rgba(148, 163, 184, 0.15); }
+    .r2-cell.right { justify-content: flex-end; }
+    .r2-cell strong { color: #cbd5e1; font-weight: 600; }
+    .r2-cell.bal strong { color: var(--accent); font-weight: 700; }
+    .record-note { margin-top: 5px; font-size: 0.74rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .empty-state { text-align: center; padding: 30px 14px; color: var(--muted); background: var(--card); border: 1px dashed var(--border); border-radius: 12px; font-size: 0.88rem; }
+    .fab { position: fixed; right: 18px; bottom: 22px; background: var(--accent); color: #0b1120; border: none; border-radius: 999px; padding: 12px 20px; font-size: 0.95rem; font-weight: 800; box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35); cursor: pointer; z-index: 40; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(4px); z-index: 60; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-header h2 { margin: 0; font-size: 1.1rem; }
+    .close-btn { background: transparent; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; line-height: 1; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+    .form-group input, .form-group textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 1rem; }
+    .calc-preview { background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+    .calc-preview strong { color: var(--accent); font-size: 1.05rem; }
+    .preview-img-box { margin-top: 8px; display: none; }
+    .preview-img-box img { max-width: 100%; max-height: 160px; border-radius: 10px; border: 1px solid var(--border); }
+    .submit-btn { width: 100%; background: var(--accent); color: #0b1120; border: none; border-radius: 12px; padding: 12px; font-size: 1rem; font-weight: 800; cursor: pointer; margin-top: 6px; }
+    .submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .lightbox { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.92); z-index: 80; align-items: center; justify-content: center; padding: 16px; }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>還款紀錄簿</h1>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn">重新整理</button>
+        <button class="icon-btn" id="settingsBtn">⚙️ 設定</button>
+      </div>
+    </header>
+    <div class="summary-card">
+      <div class="summary-label">人民幣 (CNY) 剩餘本金</div>
+      <div class="balance-main" id="rmbRemaining">¥122,750</div>
+      <div class="stats-row">
+        <div class="stat-box"><div class="lbl">累計實收</div><div class="val green" id="sumTotal">¥0</div></div>
+        <div class="stat-box"><div class="lbl">累計利息</div><div class="val amber" id="sumInterest">¥0</div></div>
+        <div class="stat-box"><div class="lbl">累計扣本金</div><div class="val" id="sumPrincipal">¥0</div></div>
+      </div>
+    </div>
+    <div class="readonly-row">
+      <div class="readonly-card"><div class="lbl">澳門幣 (MOP) 僅供參考</div><div class="val">MOP 27,100</div></div>
+      <div class="readonly-card"><div class="lbl">港幣 (HKD) 僅供參考</div><div class="val">HKD 20,000</div></div>
+    </div>
+    <div class="section-title"><span>還款明細紀錄</span><span class="status-pill" id="syncStatus">尚未連線</span></div>
+    <div class="record-list" id="recordList"><div class="empty-state">讀取中，或請先點右上角「⚙️ 設定」輸入密碼。</div></div>
+  </div>
+  <button class="fab" id="openAddBtn">＋ 新增還款</button>
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <div class="modal-header"><h2>新增還款紀錄</h2><button class="close-btn" id="closeAddBtn">&times;</button></div>
+      <form id="addForm">
+        <div class="form-group"><label>還款日期</label><input type="date" id="inpDate" required /></div>
+        <div class="form-group"><label>總還款金額 (RMB)</label><input type="number" id="inpTotal" step="any" min="0" placeholder="例如 3600 或 600" required /></div>
+        <div class="form-group"><label>其中利息 (RMB)</label><input type="number" id="inpInterest" step="any" min="0" value="600" required /></div>
+        <div class="calc-preview"><span>將扣除人民幣本金</span><strong id="previewPrincipal">¥0</strong></div>
+        <div class="form-group"><label>備註（選填）</label><input type="text" id="inpNote" placeholder="例如：支付寶、澳門中銀轉帳" /></div>
+        <div class="form-group">
+          <label>上傳轉帳截圖 / 收據（選填，自動壓縮上傳 Google Drive）</label>
+          <input type="file" id="inpImage" accept="image/*" />
+          <div class="preview-img-box" id="previewImgBox"><img id="previewImg" alt="預覽圖片" /></div>
+        </div>
+        <button type="submit" class="submit-btn" id="submitBtn">儲存並同步到雲端</button>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header"><h2>雲端連線設定</h2><button class="close-btn" id="closeSettingsBtn">&times;</button></div>
+      <div class="form-group"><label>Google Apps Script 網址 (/exec)</label><input type="url" id="cfgUrl" /></div>
+      <div class="form-group"><label>專屬密碼 (SECRET_TOKEN)</label><input type="password" id="cfgToken" placeholder="請輸入你在 Apps Script 設定的密碼" /></div>
+      <button class="submit-btn" id="saveSettingsBtn">儲存並同步資料</button>
+    </div>
+  </div>
+  <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="憑證大圖" /></div>
+  <script>
+    const INITIAL_RMB = 122750;
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxhp-af9FLHlzgn0oCYiZABrLzVp4uAo-OfRT_Uyob4F2YTxO775YNvs7EmGNqqtXjq/exec';
+    const ICON_IMG = `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>`;
+    const ICON_TRASH = `<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>`;
+    let apiUrl = localStorage.getItem('debt_api_url') || DEFAULT_API_URL;
+    let apiToken = localStorage.getItem('debt_api_token') || '';
+    let records = [];
+    let pendingBase64 = '';
+    const el = id => document.getElementById(id);
+    function fmt(n) { return '¥' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+    function fmtDate(d) {
+      if (!d) return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+      const dt = new Date(d);
+      if (isNaN(dt)) return String(d).slice(0, 10);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+    function setStatus(text, type = '') { const pill = el('syncStatus'); pill.textContent = text; pill.className = 'status-pill ' + type; }
+    function updateCalcPreview() { el('previewPrincipal').textContent = fmt((parseFloat(el('inpTotal').value) || 0) - (parseFloat(el('inpInterest').value) || 0)); }
+    function render() {
+      const asc = [...records].sort((a, b) => {
+        const da = fmtDate(a.date), db = fmtDate(b.date);
+        return da !== db ? da.localeCompare(db) : (a.createdAt || 0) - (b.createdAt || 0);
+      });
+      let running = INITIAL_RMB, sumTotal = 0, sumInterest = 0, sumPrincipal = 0;
+      const enriched = asc.map(r => {
+        const principal = Number(r.principal);
+        running -= principal; sumTotal += Number(r.total); sumInterest += Number(r.interest); sumPrincipal += principal;
+        return { ...r, balanceAfter: running };
+      });
+      el('rmbRemaining').textContent = fmt(running); el('sumTotal').textContent = fmt(sumTotal);
+      el('sumInterest').textContent = fmt(sumInterest); el('sumPrincipal').textContent = fmt(sumPrincipal);
+      const list = el('recordList');
+      if (enriched.length === 0) {
+        list.innerHTML = `<div class="empty-state">${apiToken ? '目前還沒有還款紀錄，點右下角「＋ 新增還款」開始記帳。' : '請先點右上角「⚙️ 設定」輸入你的密碼 (SECRET_TOKEN)。'}</div>`;
+        return;
+      }
+      list.innerHTML = enriched.reverse().map(r => `
+        <div class="record-item">
+          <div class="record-row-1">
+            <span class="record-date">${fmtDate(r.date)}</span>
+            <span class="record-total">${fmt(r.total)}</span>
+            ${r.imageUrl ? `<button class="mini-btn img-btn" title="查看憑證" onclick="openLightbox('${r.imageUrl}')">${ICON_IMG}</button>` : `<button class="mini-btn placeholder" aria-hidden="true"></button>`}
+            <button class="mini-btn del-btn" title="刪除" onclick="deleteRecord('${r.id}')">${ICON_TRASH}</button>
+          </div>
+          <div class="record-row-2">
+            <div class="r2-cell"><span>息</span><strong>${fmt(r.interest)}</strong></div>
+            <div class="r2-cell center"><span>扣</span><strong>${fmt(r.principal)}</strong></div>
+            <div class="r2-cell right bal"><span>餘</span><strong>${fmt(r.balanceAfter)}</strong></div>
+          </div>
+          ${r.note ? `<div class="record-note">備註：${escapeHtml(r.note)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    async function fetchRecords() {
+      if (!apiUrl || !apiToken) { setStatus('請先設定密碼', 'err'); render(); return; }
+      setStatus('同步中...');
+      try {
+        const res = await fetch(`${apiUrl}?token=${encodeURIComponent(apiToken)}`);
+        const data = await res.json();
+        if (data.status === 'ok') { records = data.records || []; setStatus(`已同步 (${records.length} 筆)`, 'ok'); render(); }
+        else { setStatus(data.message || '同步失敗', 'err'); alert('雲端讀取失敗：' + (data.message || '未知錯誤')); }
+      } catch (err) { setStatus('連線失敗', 'err'); console.error(err); }
+    }
+    async function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1000; let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) { height = Math.round((height * maxDim) / width); width = maxDim; }
+              else { width = Math.round((width * maxDim) / height); height = maxDim; }
+            }
+            const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.onerror = reject; img.src = e.target.result;
+        };
+        reader.onerror = reject; reader.readAsDataURL(file);
+      });
+    }
+    window.deleteRecord = async function(id) {
+      if (!confirm('確定要刪除這筆還款紀錄嗎？\n刪除後雲端試算表也會一併移除，並自動加回本金。')) return;
+      setStatus('刪除中...');
+      try {
+        const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'delete', token: apiToken, id }) });
+        const data = await res.json();
+        if (data.status === 'ok') await fetchRecords();
+        else { setStatus('刪除失敗', 'err'); alert('刪除失敗：' + data.message); }
+      } catch (err) { setStatus('連線失敗', 'err'); alert('刪除時發生連線錯誤'); }
+    };
+    window.openLightbox = function(url) { el('lightboxImg').src = url; el('lightbox').classList.add('open'); };
+    el('openAddBtn').onclick = () => {
+      if (!apiToken) { el('settingsModal').classList.add('open'); return; }
+      el('inpDate').value = new Date().toISOString().split('T')[0]; el('inpTotal').value = ''; el('inpInterest').value = '600';
+      el('inpNote').value = ''; el('inpImage').value = ''; pendingBase64 = ''; el('previewImgBox').style.display = 'none';
+      updateCalcPreview(); el('addModal').classList.add('open');
+    };
+    el('closeAddBtn').onclick = () => el('addModal').classList.remove('open');
+    el('settingsBtn').onclick = () => { el('cfgUrl').value = apiUrl; el('cfgToken').value = apiToken; el('settingsModal').classList.add('open'); };
+    el('closeSettingsBtn').onclick = () => el('settingsModal').classList.remove('open');
+    el('refreshBtn').onclick = fetchRecords;
+    el('lightbox').onclick = () => el('lightbox').classList.remove('open');
+    el('inpTotal').oninput = updateCalcPreview;
+    el('inpInterest').oninput = updateCalcPreview;
+    el('inpImage').onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) { pendingBase64 = ''; el('previewImgBox').style.display = 'none'; return; }
+      pendingBase64 = await compressImage(file); el('previewImg').src = pendingBase64; el('previewImgBox').style.display = 'block';
+    };
+    el('saveSettingsBtn').onclick = () => {
+      apiUrl = el('cfgUrl').value.trim(); apiToken = el('cfgToken').value.trim();
+      localStorage.setItem('debt_api_url', apiUrl); localStorage.setItem('debt_api_token', apiToken);
+      el('settingsModal').classList.remove('open'); fetchRecords();
+    };
+    el('addForm').onsubmit = async e => {
+      e.preventDefault();
+      const total = parseFloat(el('inpTotal').value) || 0, interest = parseFloat(el('inpInterest').value) || 0;
+      const payload = { action: 'add', token: apiToken, id: 'rec_' + Date.now(), date: el('inpDate').value, total, interest, principal: total - interest, note: el('inpNote').value.trim(), imageBase64: pendingBase64 };
+      const btn = el('submitBtn'); btn.disabled = true; btn.textContent = '上傳並儲存中...';
+      try {
+        const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.status === 'ok') { el('addModal').classList.remove('open'); await fetchRecords(); }
+        else alert('儲存失敗：' + data.message);
+      } catch (err) { alert('連線錯誤，請確認網路與 Apps Script 設定'); }
+      finally { btn.disabled = false; btn.textContent = '儲存並同步到雲端'; }
+    };
+    if (apiToken) fetchRecords(); else { setStatus('請先設定密碼', 'err'); render(); }
+  </script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
+</body>
+</html>
+你看看在你的介面上，上面這個摺疊區塊有沒有順利縮起來？如果覺得這樣好用，或是更喜歡我直接給可下載的 index.html 檔案，跟我說一聲就好！
+
+我看到的還是整段HTML 顯示了出來
+
+原來目前的聊天介面不支援 <details> 摺疊語法，所以它還是把整段 HTML 直接展開顯示了。
+
+以後只要你需要更新 index.html，我改用這兩種方式之一，聊天室就不會再被一大串程式碼洗版：
+
+直接生成可下載的 index.html 檔案給你（你點下載後直接上傳到 GitHub 覆蓋就好，連全選複製都省了）。
+
+如果你喜歡複製貼上，我只在確認改完時貼「單行／精簡區塊」，或者等你要更新的那一刻再單獨傳給你。
+
+需要我現在先幫你把剛剛那份「嚴格對齊版 index.html」打包成可下載的檔案，還是你已經複製貼上到 GitHub 了？
+
+試試給我 直接index
+
+Your HTML file is ready
+
+「HTML」圖示
+index
+ HTML 
+點一下上面的檔案直接下載，再上傳到 GitHub 的 debt-tracker 覆蓋原本的 index.html 就好（不用再全選複製了，聊天室也不會被洗版）。
+
+這份已經包含：
+
+嚴格對齊的 CSS Grid 雙行緊湊排版（息 / 扣 / 餘 垂直對齊、等寬數字）
+
+極簡 SVG 圖示按鈕取代手機 Emoji
+
+只顯示 YYYY-MM-DD 日期格式
+
+完整保留 manifest.json 與 sw.js 全螢幕 PWA 設定
+
+另外，打開你的 Google 試算表後記得看左下角的 Records 分頁，同步的資料都在那裡面。之後有修改我都直接用這種檔案方式給你！
+
+
+
+
+
+
+Gemini 是 AI，可能會出錯。
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>還款紀錄簿</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1f2937;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+    }
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 14px 16px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    header h1 {
+      font-size: 1.2rem;
+      margin: 0;
+      font-weight: 700;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .icon-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .summary-card {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .summary-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .balance-main {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      padding-top: 10px;
+    }
+    .stat-box { text-align: center; }
+    .stat-box .lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .stat-box .val {
+      font-size: 0.94rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .val.green { color: var(--green); }
+    .val.amber { color: var(--amber); }
+
+    .readonly-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .readonly-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+    .readonly-card .lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .readonly-card .val {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 14px 0 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .status-pill {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--muted);
+    }
+    .status-pill.ok { color: var(--green); }
+    .status-pill.err { color: var(--red); }
+
+    /* 嚴格對齊緊湊卡片 */
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .record-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 12px;
+    }
+    .record-row-1 {
+      display: grid;
+      grid-template-columns: 1fr auto 28px 28px;
+      align-items: center;
+      column-gap: 8px;
+      margin-bottom: 6px;
+    }
+    .record-date {
+      font-size: 0.88rem;
+      color: #f1f5f9;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.2px;
+    }
+    .record-total {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--green);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      padding-right: 4px;
+    }
+    .mini-btn {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 7px;
+      padding: 0;
+      cursor: pointer;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .mini-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .mini-btn.img-btn {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .mini-btn.del-btn {
+      color: var(--red);
+      border-color: rgba(248, 113, 113, 0.35);
+      background: rgba(248, 113, 113, 0.06);
+    }
+    .mini-btn.placeholder {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .record-row-2 {
+      display: grid;
+      grid-template-columns: 0.9fr 1fr 1.15fr;
+      align-items: center;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      padding-top: 6px;
+      font-size: 0.77rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .r2-cell {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .r2-cell.center {
+      justify-content: center;
+      border-left: 1px solid rgba(148, 163, 184, 0.15);
+      border-right: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .r2-cell.right {
+      justify-content: flex-end;
+    }
+    .r2-cell strong {
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .r2-cell.bal strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .record-note {
+      margin-top: 5px;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 14px;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      font-size: 0.88rem;
+    }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: 22px;
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 20px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+      cursor: pointer;
+      z-index: 40;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-header h2 { margin: 0; font-size: 1.1rem; }
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.4rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .form-group input, .form-group textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 1rem;
+    }
+    .calc-preview {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+    .calc-preview strong {
+      color: var(--accent);
+      font-size: 1.05rem;
+    }
+    .preview-img-box {
+      margin-top: 8px;
+      display: none;
+    }
+    .preview-img-box img {
+      max-width: 100%;
+      max-height: 160px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .submit-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #0b1120;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .submit-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 80;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 100%;
+      max-height: 90vh;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>還款紀錄簿</h1>
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn">重新整理</button>
+        <button class="icon-btn" id="settingsBtn">⚙️ 設定</button>
+      </div>
+    </header>
+
+    <div class="summary-card">
+      <div class="summary-label">人民幣 (CNY) 剩餘本金</div>
+      <div class="balance-main" id="rmbRemaining">¥122,750</div>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="lbl">累計實收</div>
+          <div class="val green" id="sumTotal">¥0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">累計利息</div>
+          <div class="val amber" id="sumInterest">¥0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">累計扣本金</div>
+          <div class="val" id="sumPrincipal">¥0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="readonly-row">
+      <div class="readonly-card">
+        <div class="lbl">澳門幣 (MOP) 僅供參考</div>
+        <div class="val">MOP 27,100</div>
+      </div>
+      <div class="readonly-card">
+        <div class="lbl">港幣 (HKD) 僅供參考</div>
+        <div class="val">HKD 20,000</div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>還款明細紀錄</span>
+      <span class="status-pill" id="syncStatus">尚未連線</span>
+    </div>
+
+    <div class="record-list" id="recordList">
+      <div class="empty-state">讀取中，或請先點右上角「⚙️ 設定」輸入密碼。</div>
+    </div>
+  </div>
+
+  <button class="fab" id="openAddBtn">＋ 新增還款</button>
+
+  <!-- 新增還款 Modal -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>新增還款紀錄</h2>
+        <button class="close-btn" id="closeAddBtn">&times;</button>
+      </div>
+      <form id="addForm">
+        <div class="form-group">
+          <label>還款日期</label>
+          <input type="date" id="inpDate" required />
+        </div>
+        <div class="form-group">
+          <label>總還款金額 (RMB)</label>
+          <input type="number" id="inpTotal" step="any" min="0" placeholder="例如 3600 或 600" required />
+        </div>
+        <div class="form-group">
+          <label>其中利息 (RMB)</label>
+          <input type="number" id="inpInterest" step="any" min="0" value="600" required />
+        </div>
+        <div class="calc-preview">
+          <span>將扣除人民幣本金</span>
+          <strong id="previewPrincipal">¥0</strong>
+        </div>
+        <div class="form-group">
+          <label>備註（選填）</label>
+          <input type="text" id="inpNote" placeholder="例如：支付寶、澳門中銀轉帳" />
+        </div>
+        <div class="form-group">
+          <label>上傳轉帳截圖 / 收據（選填，自動壓縮上傳 Google Drive）</label>
+          <input type="file" id="inpImage" accept="image/*" />
+          <div class="preview-img-box" id="previewImgBox">
+            <img id="previewImg" alt="預覽圖片" />
+          </div>
+        </div>
+        <button type="submit" class="submit-btn" id="submitBtn">儲存並同步到雲端</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 設定 Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>雲端連線設定</h2>
+        <button class="close-btn" id="closeSettingsBtn">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Google Apps Script 網址 (/exec)</label>
+        <input type="url" id="cfgUrl" />
+      </div>
+      <div class="form-group">
+        <label>專屬密碼 (SECRET_TOKEN)</label>
+        <input type="password" id="cfgToken" placeholder="請輸入你在 Apps Script 設定的密碼" />
+      </div>
+      <button class="submit-btn" id="saveSettingsBtn">儲存並同步資料</button>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" alt="憑證大圖" />
+  </div>
+
+  <script>
+    const INITIAL_RMB = 122750;
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxhp-af9FLHlzgn0oCYiZABrLzVp4uAo-OfRT_Uyob4F2YTxO775YNvs7EmGNqqtXjq/exec';
+
+    const ICON_IMG = `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>`;
+    const ICON_TRASH = `<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>`;
+
+    let apiUrl = localStorage.getItem('debt_api_url') || DEFAULT_API_URL;
+    let apiToken = localStorage.getItem('debt_api_token') || '';
+    let records = [];
+    let pendingBase64 = '';
+
+    const el = id => document.getElementById(id);
+
+    function fmt(n) {
+      return '¥' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function fmtDate(d) {
+      if (!d) return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+      const dt = new Date(d);
+      if (isNaN(dt)) return String(d).slice(0, 10);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const day = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function setStatus(text, type = '') {
+      const pill = el('syncStatus');
+      pill.textContent = text;
+      pill.className = 'status-pill ' + type;
+    }
+
+    function updateCalcPreview() {
+      const total = parseFloat(el('inpTotal').value) || 0;
+      const interest = parseFloat(el('inpInterest').value) || 0;
+      el('previewPrincipal').textContent = fmt(total - interest);
+    }
+
+    function render() {
+      const asc = [...records].sort((a, b) => {
+        const da = fmtDate(a.date);
+        const db = fmtDate(b.date);
+        if (da !== db) return da.localeCompare(db);
+        return (a.createdAt || 0) - (b.createdAt || 0);
+      });
+
+      let running = INITIAL_RMB;
+      let sumTotal = 0;
+      let sumInterest = 0;
+      let sumPrincipal = 0;
+
+      const enriched = asc.map(r => {
+        const principal = Number(r.principal);
+        running -= principal;
+        sumTotal += Number(r.total);
+        sumInterest += Number(r.interest);
+        sumPrincipal += principal;
+        return { ...r, balanceAfter: running };
+      });
+
+      el('rmbRemaining').textContent = fmt(running);
+      el('sumTotal').textContent = fmt(sumTotal);
+      el('sumInterest').textContent = fmt(sumInterest);
+      el('sumPrincipal').textContent = fmt(sumPrincipal);
+
+      const list = el('recordList');
+      if (enriched.length === 0) {
+        list.innerHTML = `<div class="empty-state">${apiToken ? '目前還沒有還款紀錄，點右下角「＋ 新增還款」開始記帳。' : '請先點右上角「⚙️ 設定」輸入你的密碼 (SECRET_TOKEN)。'}</div>`;
+        return;
+      }
+
+      const desc = enriched.reverse();
+      list.innerHTML = desc.map(r => `
+        <div class="record-item">
+          <div class="record-row-1">
+            <span class="record-date">${fmtDate(r.date)}</span>
+            <span class="record-total">${fmt(r.total)}</span>
+            ${r.imageUrl
+              ? `<button class="mini-btn img-btn" title="查看憑證" onclick="openLightbox('${r.imageUrl}')">${ICON_IMG}</button>`
+              : `<button class="mini-btn placeholder" aria-hidden="true"></button>`
+            }
+            <button class="mini-btn del-btn" title="刪除" onclick="deleteRecord('${r.id}')">${ICON_TRASH}</button>
+          </div>
+          <div class="record-row-2">
+            <div class="r2-cell"><span>息</span><strong>${fmt(r.interest)}</strong></div>
+            <div class="r2-cell center"><span>扣</span><strong>${fmt(r.principal)}</strong></div>
+            <div class="r2-cell right bal"><span>餘</span><strong>${fmt(r.balanceAfter)}</strong></div>
+          </div>
+          ${r.note ? `<div class="record-note">備註：${escapeHtml(r.note)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    async function fetchRecords() {
+      if (!apiUrl || !apiToken) {
+        setStatus('請先設定密碼', 'err');
+        render();
+        return;
+      }
+      setStatus('同步中...');
+      try {
+        const res = await fetch(`${apiUrl}?token=${encodeURIComponent(apiToken)}`);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          records = data.records || [];
+          setStatus(`已同步 (${records.length} 筆)`, 'ok');
+          render();
+        } else {
+          setStatus(data.message || '同步失敗', 'err');
+          alert('雲端讀取失敗：' + (data.message || '未知錯誤'));
+        }
+      } catch (err) {
+        setStatus('連線失敗', 'err');
+        console.error(err);
+      }
+    }
+
+    async function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1000;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.deleteRecord = async function(id) {
+      if (!confirm('確定要刪除這筆還款紀錄嗎？\n刪除後雲端試算表也會一併移除，並自動加回本金。')) return;
+      setStatus('刪除中...');
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', token: apiToken, id })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          await fetchRecords();
+        } else {
+          setStatus('刪除失敗', 'err');
+          alert('刪除失敗：' + data.message);
+        }
+      } catch (err) {
+        setStatus('連線失敗', 'err');
+        alert('刪除時發生連線錯誤');
+      }
+    };
+
+    window.openLightbox = function(url) {
+      el('lightboxImg').src = url;
+      el('lightbox').classList.add('open');
+    };
+
+    el('openAddBtn').onclick = () => {
+      if (!apiToken) {
+        el('settingsModal').classList.add('open');
+        return;
+      }
+      el('inpDate').value = new Date().toISOString().split('T')[0];
+      el('inpTotal').value = '';
+      el('inpInterest').value = '600';
+      el('inpNote').value = '';
+      el('inpImage').value = '';
+      pendingBase64 = '';
+      el('previewImgBox').style.display = 'none';
+      updateCalcPreview();
+      el('addModal').classList.add('open');
+    };
+    el('closeAddBtn').onclick = () => el('addModal').classList.remove('open');
+    el('settingsBtn').onclick = () => {
+      el('cfgUrl').value = apiUrl;
+      el('cfgToken').value = apiToken;
+      el('settingsModal').classList.add('open');
+    };
+    el('closeSettingsBtn').onclick = () => el('settingsModal').classList.remove('open');
+    el('refreshBtn').onclick = fetchRecords;
+    el('lightbox').onclick = () => el('lightbox').classList.remove('open');
+
+    el('inpTotal').oninput = updateCalcPreview;
+    el('inpInterest').oninput = updateCalcPreview;
+
+    el('inpImage').onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) {
+        pendingBase64 = '';
+        el('previewImgBox').style.display = 'none';
+        return;
+      }
+      pendingBase64 = await compressImage(file);
+      el('previewImg').src = pendingBase64;
+      el('previewImgBox').style.display = 'block';
+    };
+
+    el('saveSettingsBtn').onclick = () => {
+      apiUrl = el('cfgUrl').value.trim();
+      apiToken = el('cfgToken').value.trim();
+      localStorage.setItem('debt_api_url', apiUrl);
+      localStorage.setItem('debt_api_token', apiToken);
+      el('settingsModal').classList.remove('open');
+      fetchRecords();
+    };
+
+    el('addForm').onsubmit = async e => {
+      e.preventDefault();
+      const total = parseFloat(el('inpTotal').value) || 0;
+      const interest = parseFloat(el('inpInterest').value) || 0;
+      const principal = total - interest;
+      const payload = {
+        action: 'add',
+        token: apiToken,
+        id: 'rec_' + Date.now(),
+        date: el('inpDate').value,
+        total,
+        interest,
+        principal,
+        note: el('inpNote').value.trim(),
+        imageBase64: pendingBase64
+      };
+
+      const btn = el('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '上傳並儲存中...';
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          el('addModal').classList.remove('open');
+          await fetchRecords();
+        } else {
+          alert('儲存失敗：' + data.message);
+        }
+      } catch (err) {
+        alert('連線錯誤，請確認網路與 Apps Script 設定');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存並同步到雲端';
+      }
+    };
+
+    if (apiToken) {
+      fetchRecords();
+    } else {
+      setStatus('請先設定密碼', 'err');
+      render();
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
+</html>
+index.html
+正在顯示「index.html」。
