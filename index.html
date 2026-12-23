@@ -379,4 +379,388 @@
       <div class="stats-row">
         <div class="stat-box">
           <div class="lbl">累計實收</div>
-          <div class="val
+          <div class="val green" id="sumTotal">¥0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">累計利息</div>
+          <div class="val amber" id="sumInterest">¥0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">累計扣本金</div>
+          <div class="val" id="sumPrincipal">¥0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="readonly-row">
+      <div class="readonly-card">
+        <div class="lbl">澳門幣 (MOP) 僅供參考</div>
+        <div class="val">MOP 27,100</div>
+      </div>
+      <div class="readonly-card">
+        <div class="lbl">港幣 (HKD) 僅供參考</div>
+        <div class="val">HKD 20,000</div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>還款明細紀錄</span>
+      <span class="status-pill" id="syncStatus">尚未連線</span>
+    </div>
+
+    <div class="record-list" id="recordList">
+      <div class="empty-state">讀取中，或請先點右上角「⚙️ 設定」輸入密碼。</div>
+    </div>
+  </div>
+
+  <button class="fab" id="openAddBtn">＋ 新增還款</button>
+
+  <!-- 新增還款 Modal -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>新增還款紀錄</h2>
+        <button class="close-btn" id="closeAddBtn">&times;</button>
+      </div>
+      <form id="addForm">
+        <div class="form-group">
+          <label>還款日期</label>
+          <input type="date" id="inpDate" required />
+        </div>
+        <div class="form-group">
+          <label>總還款金額 (RMB)</label>
+          <input type="number" id="inpTotal" step="any" min="0" placeholder="例如 3600 或 600" required />
+        </div>
+        <div class="form-group">
+          <label>其中利息 (RMB)</label>
+          <input type="number" id="inpInterest" step="any" min="0" value="600" required />
+        </div>
+        <div class="calc-preview">
+          <span>將扣除人民幣本金</span>
+          <strong id="previewPrincipal">¥0</strong>
+        </div>
+        <div class="form-group">
+          <label>備註（選填）</label>
+          <input type="text" id="inpNote" placeholder="例如：支付寶、澳門中銀轉帳" />
+        </div>
+        <div class="form-group">
+          <label>上傳轉帳截圖 / 收據（選填，自動壓縮上傳 Google Drive）</label>
+          <input type="file" id="inpImage" accept="image/*" />
+          <div class="preview-img-box" id="previewImgBox">
+            <img id="previewImg" alt="預覽圖片" />
+          </div>
+        </div>
+        <button type="submit" class="submit-btn" id="submitBtn">儲存並同步到雲端</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 設定 Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>雲端連線設定</h2>
+        <button class="close-btn" id="closeSettingsBtn">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Google Apps Script 網址 (/exec)</label>
+        <input type="url" id="cfgUrl" />
+      </div>
+      <div class="form-group">
+        <label>專屬密碼 (SECRET_TOKEN)</label>
+        <input type="password" id="cfgToken" placeholder="請輸入你在 Apps Script 設定的密碼" />
+      </div>
+      <button class="submit-btn" id="saveSettingsBtn">儲存並同步資料</button>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" alt="憑證大圖" />
+  </div>
+
+  <script>
+    const INITIAL_RMB = 122750;
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxhp-af9FLHlzgn0oCYiZABrLzVp4uAo-OfRT_Uyob4F2YTxO775YNvs7EmGNqqtXjq/exec';
+
+    let apiUrl = localStorage.getItem('debt_api_url') || DEFAULT_API_URL;
+    let apiToken = localStorage.getItem('debt_api_token') || '';
+    let records = [];
+    let pendingBase64 = '';
+
+    const el = id => document.getElementById(id);
+
+    function fmt(n) {
+      return '¥' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function fmtDate(d) {
+      if (!d) return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+      const dt = new Date(d);
+      if (isNaN(dt)) return String(d).slice(0, 10);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const day = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function setStatus(text, type = '') {
+      const pill = el('syncStatus');
+      pill.textContent = text;
+      pill.className = 'status-pill ' + type;
+    }
+
+    function updateCalcPreview() {
+      const total = parseFloat(el('inpTotal').value) || 0;
+      const interest = parseFloat(el('inpInterest').value) || 0;
+      el('previewPrincipal').textContent = fmt(total - interest);
+    }
+
+    function render() {
+      const asc = [...records].sort((a, b) => {
+        const da = fmtDate(a.date);
+        const db = fmtDate(b.date);
+        if (da !== db) return da.localeCompare(db);
+        return (a.createdAt || 0) - (b.createdAt || 0);
+      });
+
+      let running = INITIAL_RMB;
+      let sumTotal = 0;
+      let sumInterest = 0;
+      let sumPrincipal = 0;
+
+      const enriched = asc.map(r => {
+        const principal = Number(r.principal);
+        running -= principal;
+        sumTotal += Number(r.total);
+        sumInterest += Number(r.interest);
+        sumPrincipal += principal;
+        return { ...r, balanceAfter: running };
+      });
+
+      el('rmbRemaining').textContent = fmt(running);
+      el('sumTotal').textContent = fmt(sumTotal);
+      el('sumInterest').textContent = fmt(sumInterest);
+      el('sumPrincipal').textContent = fmt(sumPrincipal);
+
+      const list = el('recordList');
+      if (enriched.length === 0) {
+        list.innerHTML = `<div class="empty-state">${apiToken ? '目前還沒有還款紀錄，點右下角「＋ 新增還款」開始記帳。' : '請先點右上角「⚙️ 設定」輸入你的密碼 (SECRET_TOKEN)。'}</div>`;
+        return;
+      }
+
+      const desc = enriched.reverse();
+      list.innerHTML = desc.map(r => `
+        <div class="record-item">
+          <div class="record-row-1">
+            <span class="record-date">${fmtDate(r.date)}</span>
+            <div class="record-right">
+              <span class="record-total">${fmt(r.total)}</span>
+              ${r.imageUrl ? `<button class="mini-btn img-btn" title="查看憑證" onclick="openLightbox('${r.imageUrl}')">📷</button>` : ''}
+              <button class="mini-btn del-btn" title="刪除" onclick="deleteRecord('${r.id}')">🗑️</button>
+            </div>
+          </div>
+          <div class="record-row-2">
+            <span>息 <strong>${fmt(r.interest)}</strong></span>
+            <span class="sep">|</span>
+            <span>扣 <strong>${fmt(r.principal)}</strong></span>
+            <span class="sep">|</span>
+            <span class="bal">餘 <strong>${fmt(r.balanceAfter)}</strong></span>
+            ${r.note ? `<div class="record-note">備註：${escapeHtml(r.note)}</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    async function fetchRecords() {
+      if (!apiUrl || !apiToken) {
+        setStatus('請先設定密碼', 'err');
+        render();
+        return;
+      }
+      setStatus('同步中...');
+      try {
+        const res = await fetch(`${apiUrl}?token=${encodeURIComponent(apiToken)}`);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          records = data.records || [];
+          setStatus(`已同步 (${records.length} 筆)`, 'ok');
+          render();
+        } else {
+          setStatus(data.message || '同步失敗', 'err');
+          alert('雲端讀取失敗：' + (data.message || '未知錯誤'));
+        }
+      } catch (err) {
+        setStatus('連線失敗', 'err');
+        console.error(err);
+      }
+    }
+
+    async function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1000;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.deleteRecord = async function(id) {
+      if (!confirm('確定要刪除這筆還款紀錄嗎？\n刪除後雲端試算表也會一併移除，並自動加回本金。')) return;
+      setStatus('刪除中...');
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', token: apiToken, id })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          await fetchRecords();
+        } else {
+          setStatus('刪除失敗', 'err');
+          alert('刪除失敗：' + data.message);
+        }
+      } catch (err) {
+        setStatus('連線失敗', 'err');
+        alert('刪除時發生連線錯誤');
+      }
+    };
+
+    window.openLightbox = function(url) {
+      el('lightboxImg').src = url;
+      el('lightbox').classList.add('open');
+    };
+
+    el('openAddBtn').onclick = () => {
+      if (!apiToken) {
+        el('settingsModal').classList.add('open');
+        return;
+      }
+      el('inpDate').value = new Date().toISOString().split('T')[0];
+      el('inpTotal').value = '';
+      el('inpInterest').value = '600';
+      el('inpNote').value = '';
+      el('inpImage').value = '';
+      pendingBase64 = '';
+      el('previewImgBox').style.display = 'none';
+      updateCalcPreview();
+      el('addModal').classList.add('open');
+    };
+    el('closeAddBtn').onclick = () => el('addModal').classList.remove('open');
+    el('settingsBtn').onclick = () => {
+      el('cfgUrl').value = apiUrl;
+      el('cfgToken').value = apiToken;
+      el('settingsModal').classList.add('open');
+    };
+    el('closeSettingsBtn').onclick = () => el('settingsModal').classList.remove('open');
+    el('refreshBtn').onclick = fetchRecords;
+    el('lightbox').onclick = () => el('lightbox').classList.remove('open');
+
+    el('inpTotal').oninput = updateCalcPreview;
+    el('inpInterest').oninput = updateCalcPreview;
+
+    el('inpImage').onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) {
+        pendingBase64 = '';
+        el('previewImgBox').style.display = 'none';
+        return;
+      }
+      pendingBase64 = await compressImage(file);
+      el('previewImg').src = pendingBase64;
+      el('previewImgBox').style.display = 'block';
+    };
+
+    el('saveSettingsBtn').onclick = () => {
+      apiUrl = el('cfgUrl').value.trim();
+      apiToken = el('cfgToken').value.trim();
+      localStorage.setItem('debt_api_url', apiUrl);
+      localStorage.setItem('debt_api_token', apiToken);
+      el('settingsModal').classList.remove('open');
+      fetchRecords();
+    };
+
+    el('addForm').onsubmit = async e => {
+      e.preventDefault();
+      const total = parseFloat(el('inpTotal').value) || 0;
+      const interest = parseFloat(el('inpInterest').value) || 0;
+      const principal = total - interest;
+      const payload = {
+        action: 'add',
+        token: apiToken,
+        id: 'rec_' + Date.now(),
+        date: el('inpDate').value,
+        total,
+        interest,
+        principal,
+        note: el('inpNote').value.trim(),
+        imageBase64: pendingBase64
+      };
+
+      const btn = el('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '上傳並儲存中...';
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          el('addModal').classList.remove('open');
+          await fetchRecords();
+        } else {
+          alert('儲存失敗：' + data.message);
+        }
+      } catch (err) {
+        alert('連線錯誤，請確認網路與 Apps Script 設定');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存並同步到雲端';
+      }
+    };
+
+    if (apiToken) {
+      fetchRecords();
+    } else {
+      setStatus('請先設定密碼', 'err');
+      render();
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
+</html>
